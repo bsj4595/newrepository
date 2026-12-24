@@ -114,8 +114,14 @@ def check(d):
 
 
 def send(text):
-    url = f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/sendMessage"
-    r = requests.post(url, data={"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text}, timeout=30)
+    import re
+    raw = "".join(os.environ.get("TELEGRAM_TOKEN", "").split())
+    match = re.search(r"\d{5,}:[A-Za-z0-9_-]{30,}", raw)
+    if not match:
+        raise RuntimeError("TELEGRAM_TOKEN secret does not contain a complete bot token.")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    url = f"https://api.telegram.org/bot{match.group()}/sendMessage"
+    r = requests.post(url, data={"chat_id": chat_id, "text": text}, timeout=30)
     if not r.ok:
         raise RuntimeError(f"Telegram refused the message: {r.text}")
 
